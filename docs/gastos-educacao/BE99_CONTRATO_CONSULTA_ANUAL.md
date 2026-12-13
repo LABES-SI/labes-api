@@ -74,4 +74,17 @@ Erros da aplicação usam o envelope `{"code": "...", "message": "..."}`. Se a c
 - **#51 e [#34](https://tree.taiga.io/project/rebecamendonca-sie-v2/us/34)** confirmam o estágio da despesa e o tratamento das despesas intraorçamentárias no recorte contábil.
 - A integração da rota e do repositório com a base DCA fica para depois dessas decisões. A conciliação com a série da #104 usará a mesma base e os exercícios auditados na [#103](https://tree.taiga.io/project/rebecamendonca-sie-v2/task/103).
 
-Os testes do contrato usam registros sintéticos e rodam com `uv run pytest tests/schemas/test_gastos_educacao.py -q`.
+## Conciliação com amostras de 2024
+
+Os testes reproduzem a amostra de Mocajuba indicada na [#34](https://tree.taiga.io/project/rebecamendonca-sie-v2/us/34) e a ausência de Ensino Superior em Belém. Os valores foram conferidos na coluna **Despesas Liquidadas** do Anexo I-E da DCA. [Mocajuba (IBGE 1504604)](https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2024&id_ente=1504604&no_anexo=DCA-Anexo+I-E) · [Belém (IBGE 1501402)](https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?an_exercicio=2024&id_ente=1501402&no_anexo=DCA-Anexo+I-E)
+
+| Conta | Mocajuba — valor e participação | Belém — valor e participação |
+| --- | --- | --- |
+| 12 — Educação | R$ 81.320.923,06 | R$ 862.847.902,51 |
+| 12.361 — Ensino Fundamental | R$ 68.799.916,83 (84,60%) | R$ 506.757.144,27 (58,73%) |
+| 12.362 — Ensino Médio | R$ 1.311.732,56 (1,61%) | R$ 1.991.762,94 (0,23%) |
+| 12.364 — Ensino Superior | R$ 82.715,35 (0,10%) | Sem informação |
+
+Em Belém, a ausência da conta `12.364` resulta em `valor: null`, `estado: "sem_informacao"` e `participacao_percentual: null`. A resposta preserva as demais contas e seus valores.
+
+Os testes exercitam o modelo de resposta com valores fixos e incluem os cenários sintéticos do contrato. A data de carga das amostras fica nula nessa verificação, pois será fornecida pela integração com a carga da #50. Execute `uv run pytest tests/schemas/test_gastos_educacao.py -q`.

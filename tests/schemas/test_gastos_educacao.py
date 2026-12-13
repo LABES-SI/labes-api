@@ -47,6 +47,52 @@ def test_exemplo_documentado_calcula_percentual_sobre_total_oficial():
     assert resposta == json.loads(exemplo)
 
 
+@pytest.mark.parametrize('codigo_ibge,municipio,contas_esperadas', [
+    pytest.param(1504604, 'Mocajuba', [
+        (ContaEducacao.TOTAL, '81320923.06', 'disponivel', None),
+        (ContaEducacao.ENSINO_FUNDAMENTAL, '68799916.83', 'disponivel', 84.60),
+        (ContaEducacao.ENSINO_MEDIO, '1311732.56', 'disponivel', 1.61),
+        (ContaEducacao.ENSINO_SUPERIOR, '82715.35', 'disponivel', 0.10),
+    ], id='mocajuba-2024'),
+    pytest.param(1501402, 'Belém', [
+        (ContaEducacao.TOTAL, '862847902.51', 'disponivel', None),
+        (ContaEducacao.ENSINO_FUNDAMENTAL, '506757144.27', 'disponivel', 58.73),
+        (ContaEducacao.ENSINO_MEDIO, '1991762.94', 'disponivel', 0.23),
+        (ContaEducacao.ENSINO_SUPERIOR, None, 'sem_informacao', None),
+    ], id='belem-2024-sem-ensino-superior'),
+])
+def test_concilia_resposta_com_amostras_dca_2024(codigo_ibge, municipio, contas_esperadas):
+    # Valores congelados do Anexo I-E, coluna Despesas Liquidadas. Omitir a conta
+    # ausente reproduz a falta de linha na fonte. A evidência está no contrato.
+    valores = {
+        conta: Decimal(valor)
+        for conta, valor, _, _ in contas_esperadas
+        if valor is not None
+    }
+    dados = ConsultaAnualGastosData.de_valores(
+        municipio=MunicipioGastosEducacao(co_municipio=codigo_ibge, no_municipio=municipio),
+        filtros=FiltrosConsultaAnual(ano=2024),
+        fonte=FonteGastosEducacao(data_carga=None),
+        estagio='liquidada',
+        recorte_contabil='exceto_intraorcamentarias',
+        valores=valores,
+    )
+    resposta = ConsultaAnualGastosResponse(data=dados).model_dump(mode='json')['data']
+
+    conta, valor, estado, _ = contas_esperadas[0]
+    assert resposta['municipio'] == {'co_municipio': codigo_ibge, 'no_municipio': municipio}
+    assert resposta['filtros'] == {'ano': 2024}
+    assert resposta['fonte'] == {'nome': 'DCA/Siconfi', 'anexo': 'I-E', 'data_carga': None}
+    assert resposta['estagio'] == 'liquidada'
+    assert resposta['recorte_contabil'] == 'exceto_intraorcamentarias'
+    assert resposta['unidade'] == 'BRL'
+    assert resposta['total_educacao'] == {'conta': conta.value, 'valor': valor, 'estado': estado}
+    assert resposta['subfuncoes'] == [
+        {'conta': conta.value, 'valor': valor, 'estado': estado, 'participacao_percentual': percentual}
+        for conta, valor, estado, percentual in contas_esperadas[1:]
+    ]
+
+
 @pytest.mark.parametrize('total,valor_total,estado_total', [
     (None, None, 'sem_informacao'),
     (Decimal('0'), '0.00', 'disponivel'),
