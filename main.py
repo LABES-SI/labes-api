@@ -12,6 +12,7 @@ from app.routes.filtros import router as filtros_router
 from app.routes.health import router as health_router
 from app.routes.infraestrutura import router as infraestrutura_router
 from app.routes.distorcao_idade_serie import router as distorcao_idade_serie_router
+from app.routes.gastos_educacao import router as gastos_educacao_router
 
 configure_logging()
 
@@ -43,6 +44,7 @@ app.include_router(conectividade_router)
 app.include_router(infraestrutura_router)
 app.include_router(filtros_router)
 app.include_router(distorcao_idade_serie_router)
+app.include_router(gastos_educacao_router)
 
 
 if __name__ == "__main__":
