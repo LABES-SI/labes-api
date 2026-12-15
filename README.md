@@ -6,6 +6,12 @@ API do observatório de dados, construída com **FastAPI** seguindo a arquitetur
 
 - [Arquitetura](docs/ARCHITECTURE.md) — estrutura de camadas, responsabilidades, fluxo de requisição e exemplos de código
 - [Branches](docs/BRANCHING.md) — convenções de branches e fluxo de trabalho com Git
+- [Integração Escola × Município](docs/BE-08-INTEGRACAO-FRONTEND.md) — rota, exemplo JSON, erros e configuração do frontend
+- [Distorção Idade-Série — BE16](docs/distorcao-idade-serie/BE16_API_VISAO_GERAL.md) — contrato de visão geral, filtros, amostras e pendências de integração
+- [Gastos com Educação — #99](docs/gastos-educacao/BE99_CONTRATO_CONSULTA_ANUAL.md) — contrato preliminar da consulta anual e exemplo sintético
+- [Gastos com Educação — BE104](docs/gastos-educacao/BE104_SERIE_TEMPORAL_CLASSIFICACAO.md) — série temporal municipal por classificação, com estados de disponibilidade e conciliação anual
+- [Distorção Idade-Série — BE17](docs/distorcao-idade-serie/BE17_API_SERIE_TEMPORAL.md) — consulta temporal municipal, filtros, variação em pontos percentuais e estados de ausência
+- [Distorção Idade-Série — BE17](docs/distorcao-idade-serie/BE17_API_SERIE_TEMPORAL.md) — consulta temporal municipal, filtros, variação em pontos percentuais e estados de ausência
 
 ## Estrutura do projeto
 
@@ -88,6 +94,34 @@ uv run main.py
 
 ```bash
 python main.py
+```
+
+A API estará disponível em `http://localhost:8000`
+
+## Container
+
+### Requisitos
+
+- [Podman](https://podman.io/) ou Docker
+
+### Build
+
+```bash
+podman build -t labes-api -f Containerfile .
+```
+
+### Executar
+
+Copie o `.env.example` para `.env` e preencha as variáveis:
+
+```bash
+cp .env.example .env
+```
+
+Suba o container passando o arquivo de variáveis:
+
+```bash
+podman run -p 8000:8000 --env-file .env labes-api
 ```
 
 A API estará disponível em `http://localhost:8000`
