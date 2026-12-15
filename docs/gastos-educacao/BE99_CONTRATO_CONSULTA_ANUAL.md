@@ -1,6 +1,6 @@
 # #99 — Contrato preliminar da consulta anual de gastos com Educação
 
-Proposta para a [história #97](https://tree.taiga.io/project/rebecamendonca-sie-v2/us/97) e para alinhamento com [Frontend #100](https://tree.taiga.io/project/rebecamendonca-sie-v2/task/100), [QA #101](https://tree.taiga.io/project/rebecamendonca-sie-v2/task/101) e [série temporal #104](https://tree.taiga.io/project/rebecamendonca-sie-v2/task/104). O envelope, o filtro municipal por código IBGE e a separação entre ausência e falha seguem a [BE16](../distorcao-idade-serie/BE16_API_VISAO_GERAL.md). As rotas aqui descritas são propostas.
+Contrato implementado para a [história #97](https://tree.taiga.io/project/rebecamendonca-sie-v2/us/97), [Frontend #100](https://tree.taiga.io/project/rebecamendonca-sie-v2/task/100), [QA #101](https://tree.taiga.io/project/rebecamendonca-sie-v2/task/101) e [série temporal #104](https://tree.taiga.io/project/rebecamendonca-sie-v2/task/104). O envelope, o filtro municipal por código IBGE e a separação entre ausência e falha seguem a [BE16](../distorcao-idade-serie/BE16_API_VISAO_GERAL.md). A metodologia segue a decisão provisória da Sprint 7 registrada na [#34 do Taiga](https://tree.taiga.io/project/rebecamendonca-sie-v2/us/34).
 
 ## Consulta anual
 
@@ -8,13 +8,13 @@ Proposta para a [história #97](https://tree.taiga.io/project/rebecamendonca-sie
 
 - `co_municipio` é o código IBGE de sete dígitos. O frontend reutiliza o seletor municipal.
 - `ano` é o exercício obrigatório, com quatro dígitos. A cobertura depende da carga validada da [#50](https://tree.taiga.io/project/rebecamendonca-sie-v2/task/50).
-- Para preencher o seletor de exercícios, propõe-se `GET /gastos-educacao/filtros?co_municipio={co_municipio}`, com `descricao: "filtros_gastos_educacao"` e `data.anos` em ordem crescente. Um exercício com zero declarado continua elegível. Para um município conhecido sem exercícios carregados, a lista é vazia.
+- O seletor de exercícios usa `GET /gastos-educacao/filtros?co_municipio={co_municipio}`, com `descricao: "filtros_gastos_educacao"` e `data.anos` em ordem crescente. Um exercício entra no catálogo quando pelo menos uma das quatro contas tem valor declarado, inclusive zero. Para um município conhecido sem valores declarados em nenhum exercício, a lista é vazia.
 
 ### Exemplo sintético para Frontend e QA
 
 `GET /gastos-educacao/municipios/1500107?ano=2024`
 
-Os valores, a data de carga e o recorte abaixo são ilustrativos. O estágio `liquidada` representa a proposta em discussão na [#51](https://tree.taiga.io/project/rebecamendonca-sie-v2/task/51).
+Os valores, a data de carga e o recorte abaixo são ilustrativos. O estágio `liquidada` segue a decisão provisória. A validação formal permanece na [#51](https://tree.taiga.io/project/rebecamendonca-sie-v2/task/51).
 
 ```json
 {
@@ -58,21 +58,21 @@ Para cada subfunção, `participacao_percentual` é um número JSON calculado co
 
 ### Recortes vazios e erros
 
-| HTTP | Comportamento proposto |
+| HTTP | Comportamento |
 | --- | --- |
 | 200 | Consulta bem-sucedida. Para município conhecido e exercício válido sem dados no recorte, os quatro valores são `null` com estado `sem_informacao`. |
 | 404 | Município desconhecido ou fora do recorte do SIE, com `code: "not_found"`. |
 | 422 | Parâmetro obrigatório ausente ou inválido, com o `detail` padrão do FastAPI. |
-| 503 | Falha de consulta ao warehouse ou inconsistência da fonte, com `code: "warehouse_unavailable"` ou `code: "source_data_inconsistent"`. |
+| 503 | Falha de conexão ou consulta ao warehouse, com `code: "warehouse_unavailable"`. |
 | 500 | Falha inesperada, com `code: "internal_error"`. |
 
 Erros da aplicação usam o envelope `{"code": "...", "message": "..."}`. Se a consulta falhar, a interface exibe o erro e retira os valores da seleção anterior.
 
-## Pendências para fechar o contrato
+## Integração com a carga e validação metodológica
 
-- **#50** entrega o mapeamento da carga por código IBGE e exercício, a cobertura, o metadado da carga e a amostra reproduzível para conciliação até os centavos.
-- **#51 e [#34](https://tree.taiga.io/project/rebecamendonca-sie-v2/us/34)** confirmam o estágio da despesa e o tratamento das despesas intraorçamentárias no recorte contábil.
-- A integração da rota e do repositório com a base DCA fica para depois dessas decisões. A conciliação com a série da #104 usará a mesma base e os exercícios auditados na [#103](https://tree.taiga.io/project/rebecamendonca-sie-v2/task/103).
+- O repositório consulta `silver.gasto_educacao_dca` e `gold.dim_municipio`. A conta da API precisa de permissão de leitura nesses objetos e de acesso aos esquemas. A preparação da tabela e a carga seguem o [PR de Dados #34](https://github.com/rbecamend/labes-api/pull/34).
+- O serviço converte o valor em centavos diretamente para Decimal. A data retornada é o dia UTC da última gravação da carga no recorte consultado.
+- A **#51** permanece pendente da confirmação formal do estágio da despesa e do tratamento das despesas intraorçamentárias. A série da #104 usará a mesma base e os exercícios auditados na [#103](https://tree.taiga.io/project/rebecamendonca-sie-v2/task/103).
 
 ## Conciliação com amostras de 2024
 
@@ -87,4 +87,6 @@ Os testes reproduzem a amostra de Mocajuba indicada na [#34](https://tree.taiga.
 
 Em Belém, a ausência da conta `12.364` resulta em `valor: null`, `estado: "sem_informacao"` e `participacao_percentual: null`. A resposta preserva as demais contas e seus valores.
 
-Os testes exercitam o modelo de resposta com valores fixos e incluem os cenários sintéticos do contrato. A data de carga das amostras fica nula nessa verificação, pois será fornecida pela integração com a carga da #50. Execute `uv run pytest tests/schemas/test_gastos_educacao.py -q`.
+Os testes automatizados exercitam o modelo com valores fixos, os cenários sintéticos e as rotas HTTP. Execute `uv run pytest tests/schemas/test_gastos_educacao.py tests/routes/test_gastos_educacao.py -q`.
+
+Para repetir a verificação integrada, use a carga da #50 em um PostgreSQL de teste que contenha os dois municípios em `gold.dim_municipio`. Execute `python dados/gastos_educacao/carregar.py --env-file .env --ano 2024 --municipio 1504604 --municipio 1501402` na branch de Dados. Suba o `main:app` com acesso de leitura ao mesmo banco e consulte `/gastos-educacao/municipios/1504604?ano=2024` e `/gastos-educacao/municipios/1501402?ano=2024`. Compare com a tabela acima e confira o campo `fonte.data_carga` com a data gravada pelo carregador.

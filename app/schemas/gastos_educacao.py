@@ -96,3 +96,17 @@ class ConsultaAnualGastosData(ContratoGastosEducacao):
 class ConsultaAnualGastosResponse(ContratoGastosEducacao):
     descricao: Literal['consulta_anual_gastos_educacao'] = 'consulta_anual_gastos_educacao'
     data: ConsultaAnualGastosData
+
+
+class FiltrosGastosData(ContratoGastosEducacao):
+    anos: list[int]
+
+
+class FiltrosGastosResponse(ContratoGastosEducacao):
+    descricao: Literal['filtros_gastos_educacao'] = 'filtros_gastos_educacao'
+    data: FiltrosGastosData
+
+
+class ErroGastosResponse(ContratoGastosEducacao):
+    code: str
+    message: str
